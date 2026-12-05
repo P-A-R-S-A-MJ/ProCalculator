@@ -5,7 +5,7 @@ import procalculator.ast.AstUtils;
 import procalculator.ast.Expression;
 
 public class NumericalEngine {
-    public static void solveNewtonAST(Expression f, String format, double minRange, double maxRange, String varName) {
+    public static ArrayList<Double> findRoots(Expression f, double minRange, double maxRange) {
         Expression df = f.derive();
         ArrayList<Double> answers = new ArrayList<>();
 
@@ -45,6 +45,11 @@ public class NumericalEngine {
             }
         }
         java.util.Collections.sort(answers);
+        return answers;
+    }
+
+    public static void solveNewtonAST(Expression f, String format, double minRange, double maxRange, String varName) {
+        ArrayList<Double> answers = findRoots(f, minRange, maxRange);
         if (answers.size() == 0) {
             System.out.println("This equation does not have any answers!!");
         } else if (answers.size() == 1) {

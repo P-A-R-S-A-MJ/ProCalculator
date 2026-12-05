@@ -11,7 +11,7 @@ public interface Expression {
 
     String print();
 
-    default int getPrecedence(){
+    default int getPrecedence() {
         return 4;
     }
 }

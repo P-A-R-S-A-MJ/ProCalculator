@@ -67,7 +67,7 @@ src/procalculator/
 
 ### Prerequisites
 
-- **Java Development Kit (JDK) 8 or higher**
+- **Java Development Kit (JDK) 25 or higher**
 
 ### Compile & Run
 
