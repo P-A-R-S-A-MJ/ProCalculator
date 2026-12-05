@@ -154,9 +154,6 @@ public class ProCalculator {
                     if (!mainVar.isEmpty() && !mainVar.equals("x")) {
                         result = result.replace("x", mainVar);
                     }
-                    if (result.startsWith("(") && result.endsWith(")")) {
-                        result = result.substring(1, result.length() - 1);
-                    }
                     System.out.println("Derivative: " + result);
 
                 } else if (characters.contains("integral") || characters.contains("Integral")) {
