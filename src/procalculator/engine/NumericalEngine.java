@@ -64,19 +64,30 @@ public class NumericalEngine {
     }
 
     public static double calculateIntegral(Expression f, double a, double b) {
-        double area = 0;
-        double dx = 0.00001;
-        int sign = 1;
-        if (a > b) {
-            double temp = a;
-            a = b;
-            b = temp;
-            sign = -1;
+        if (a == b) {
+            return 0.0;
         }
-        for (double x = a; x < b; x += dx) {
-            area = (f.evaluate(x) * dx) + area;
+        int n = 10000;
+        double h = (b - a) / n;
+        double fa = f.evaluate(a);
+        double fb = f.evaluate(b);
+        if (!Double.isFinite(fa) || !Double.isFinite(fb)) {
+            return Double.NaN;
         }
-        return (sign * area);
+        double sum = fa + fb;
+        for (int i = 1; i < n; i++) {
+            double x = a + i * h;
+            double y = f.evaluate(x);
+            if (!Double.isFinite(y)) {
+                return Double.NaN;
+            }
+            if (i % 2 != 0) {
+                sum += 4.0 * y;
+            } else {
+                sum += 2.0 * y;
+            }
+        }
+        return (sum * (h / 3.0));
     }
 
 }
