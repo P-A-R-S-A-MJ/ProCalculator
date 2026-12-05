@@ -79,12 +79,21 @@ public class Subtraction implements Expression {
         if (AstUtils.isNumber(leftStr) && AstUtils.isNumber(rightStr)) {
             return AstUtils.format(this.evaluate(0));
         }
+        if (rightStr.equalsIgnoreCase("0")) {
+            return leftStr;
+        }
+        if (right.getPrecedence() <= 1 || rightStr.startsWith("-")) {
+            rightStr = "(" + rightStr + ")";
+        }
         if (leftStr.equalsIgnoreCase("0")) {
             return "-" + rightStr;
-        } else if (rightStr.equalsIgnoreCase("0")) {
-            return leftStr;
         } else {
-            return "(" + leftStr + "-" + rightStr + ")";
+            return leftStr + " - " + rightStr;
         }
+    }
+
+    @Override
+    public int getPrecedence() {
+        return 1;
     }
 }

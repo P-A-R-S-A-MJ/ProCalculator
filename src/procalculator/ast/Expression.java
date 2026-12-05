@@ -10,4 +10,8 @@ public interface Expression {
     Expression derive();
 
     String print();
+
+    default int getPrecedence(){
+        return 4;
+    }
 }

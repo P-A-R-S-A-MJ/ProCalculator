@@ -179,6 +179,17 @@ public class Division implements Expression {
         if (AstUtils.isNumber(leftStr) && AstUtils.isNumber(rightStr)) {
             return AstUtils.format(this.evaluate(0));
         }
-        return "(" + leftStr + "/" + rightStr + ")";
+        if (left.getPrecedence() < 2) {
+            leftStr = "(" + leftStr + ")";
+        }
+        if (right.getPrecedence() <= 2 || rightStr.startsWith("-")) {
+            rightStr = "(" + rightStr + ")";
+        }
+        return leftStr + " / " + rightStr;
+    }
+
+    @Override
+    public int getPrecedence() {
+        return 2;
     }
 }

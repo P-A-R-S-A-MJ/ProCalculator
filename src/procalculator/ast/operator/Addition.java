@@ -160,9 +160,14 @@ public class Addition implements Expression {
         }
 
         if (rightStr.startsWith("-")) {
-            return "(" + leftStr + rightStr + ")";
+            return leftStr + " - " + rightStr.substring(1);
         }
 
-        return "(" + leftStr + "+" + rightStr + ")";
+        return leftStr + " + " + rightStr;
+    }
+
+    @Override
+    public int getPrecedence() {
+        return 1;
     }
 }

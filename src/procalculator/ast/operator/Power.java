@@ -217,15 +217,39 @@ public class Power implements Expression {
         if (AstUtils.isNumber(powerStr) && AstUtils.isNumber(baseStr)) {
             return AstUtils.format(this.evaluate(0));
         }
-        if (powerStr.startsWith("-")) {
+        if (power.getPrecedence() >= 2 && powerStr.startsWith("-")) {
             String positivePower = powerStr.substring(1);
             if (positivePower.equalsIgnoreCase("1")) {
-                return "(1 / " + baseStr + ")";
+                if (base.getPrecedence() <= 2 || baseStr.startsWith("-")) {
+                    baseStr = "(" + baseStr + ")";
+                }
+                return "1 / " + baseStr;
             } else {
-                return "(1 / (" + baseStr + " ^ " + positivePower + "))";
+                if (base.getPrecedence() <= 3 || baseStr.startsWith("-")) {
+                    baseStr = "(" + baseStr + ")";
+                }
+                if (power.getPrecedence() < 3) {
+                    positivePower = "(" + positivePower + ")";
+                }
+                return "1 / " + baseStr + " ^ " + positivePower;
             }
         } else {
-            return "(" + baseStr + " ^ " + powerStr + ")";
+            if (base.getPrecedence() <= 3 || baseStr.startsWith("-")) {
+                baseStr = "(" + baseStr + ")";
+            }
+            if (power.getPrecedence() < 3) {
+                powerStr = "(" + powerStr + ")";
+            }
+            return baseStr + " ^ " + powerStr;
+        }
+    }
+
+    @Override
+    public int getPrecedence() {
+        if (power.getPrecedence() >= 2 && power.print().startsWith("-")) {
+            return 2;
+        } else {
+            return 3;
         }
     }
 }

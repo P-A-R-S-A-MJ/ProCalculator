@@ -90,8 +90,16 @@ public class Fraction implements Expression {
             String strNumerator = Long.toString(numerator);
             return strNumerator;
         } else {
-            return "(" + numerator + "/" + denominator + ")";
+            return numerator + "/" + denominator;
         }
 
+    }
+
+    public int getPrecedence() {
+        if (denominator == 1) {
+            return 4;
+        } else {
+            return 2;
+        }
     }
 }

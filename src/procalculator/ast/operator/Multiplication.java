@@ -251,16 +251,66 @@ public class Multiplication implements Expression {
             return rightStr;
         } else if (rightStr.equals("1")) {
             return leftStr;
-        } else if (leftStr.equals("-1")) {
+        }
+        if (left.getPrecedence() < 2) {
+            leftStr = "(" + leftStr + ")";
+        }
+        if (right.getPrecedence() < 2) {
+            rightStr = "(" + rightStr + ")";
+        }
+        if (leftStr.equals("-1")) {
             return "-" + rightStr;
         } else if (rightStr.equals("-1")) {
             return "-" + leftStr;
-        } else if (AstUtils.isNumber(leftStr) && !AstUtils.isNumber(rightStr)) {
+        } else if (leftStr.startsWith("1 / ") && rightStr.startsWith("1 / ")) {
+            String leftDenom = leftStr.substring(4);
+            String rightDenom = rightStr.substring(4);
+            return "1 / (" + leftDenom + "*" + rightDenom + ")";
+        } else if (rightStr.startsWith("1 / ")) {
+            String denom = rightStr.substring(4);
+            if (left instanceof Fraction && ((Fraction) left).getDenominator() != 1) {
+                Fraction leftFraction = (Fraction) left;
+                String combinedDenom;
+                if (!Character.isDigit(denom.charAt(0)) && !denom.startsWith("-")) {
+                    combinedDenom = leftFraction.getDenominator() + denom;
+                } else {
+                    combinedDenom = leftFraction.getDenominator() + "*" + denom;
+                }
+                return leftFraction.getNumerator() + " / (" + combinedDenom + ")";
+            } else {
+                return leftStr + " / " + denom;
+            }
+        } else if (leftStr.startsWith("1 / ")) {
+            String denom = leftStr.substring(4);
+            if (right instanceof Fraction && ((Fraction) right).getDenominator() != 1) {
+                Fraction rightFraction = (Fraction) right;
+                String combinedDenom;
+                if (!Character.isDigit(denom.charAt(0)) && !denom.startsWith("-")) {
+                    combinedDenom = rightFraction.getDenominator() + denom;
+                } else {
+                    combinedDenom = rightFraction.getDenominator() + "*" + denom;
+                }
+                return rightFraction.getNumerator() + " / (" + combinedDenom + ")";
+            } else {
+                return rightStr + " / " + denom;
+            }
+
+        } else if (AstUtils.isNumber(leftStr) && !AstUtils.isNumber(rightStr) && !Character.isDigit(rightStr.charAt(0))
+                && !rightStr.startsWith("-")) {
             return leftStr + rightStr;
-        } else if (!AstUtils.isNumber(leftStr) && AstUtils.isNumber(rightStr)) {
+        } else if (!AstUtils.isNumber(leftStr) && AstUtils.isNumber(rightStr) && !Character.isDigit(leftStr.charAt(0))
+                && !leftStr.startsWith("-")) {
             return rightStr + leftStr;
         } else {
-            return "(" + leftStr + "*" + rightStr + ")";
+            if (rightStr.startsWith("-")) {
+                rightStr = "(" + rightStr + ")";
+            }
+            return leftStr + "*" + rightStr;
         }
+    }
+
+    @Override
+    public int getPrecedence() {
+        return 2;
     }
 }
