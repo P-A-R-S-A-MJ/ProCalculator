@@ -2,11 +2,12 @@ package procalculator.ui;
 
 import javafx.application.Application;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.geometry.Pos;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -19,6 +20,7 @@ import procalculator.service.CalculatorService;
 public class CalculatorApp extends Application {
     @Override
     public void start(Stage stage) {
+
         Label titleLabel = new Label("ProCalculator");
         titleLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
 
@@ -31,6 +33,11 @@ public class CalculatorApp extends Application {
         minField.setPrefWidth(80);
         TextField maxField = new TextField("10");
         maxField.setPrefWidth(80);
+
+        HBox minBox = new HBox(4, new Label("Min/a:"), minField);
+        minBox.setAlignment(Pos.CENTER_LEFT);
+        HBox maxBox = new HBox(4, new Label("Max/b:"), maxField);
+        maxBox.setAlignment(Pos.CENTER_LEFT);
 
         Button simplifyBtn = new Button("Simplify");
         Button deriveBtn = new Button("Derive");
@@ -91,6 +98,7 @@ public class CalculatorApp extends Application {
                 resultLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: black;");
                 resultLabel.setText("Area [" + a + ", " + b + "]: " + res.text);
                 graphPane.setExpression(res.expression);
+                graphPane.setIntegralRange(a, b);
             } catch (NumberFormatException ex) {
                 resultLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: red;");
                 resultLabel.setText("Error: Min and Max must be valid numbers.");
@@ -107,8 +115,10 @@ public class CalculatorApp extends Application {
                 CalculationResult res = CalculatorService.solveEquation(inputField.getText(), a, b,
                         degreeCheckBox.isSelected());
                 resultLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: black;");
-                resultLabel.setText("Roots: [" + a + ", " + b + "]: " + res.text);
+                resultLabel.setText(
+                        res.roots == null ? "Result: " + res.text : "Roots [" + a + ", " + b + "]: " + res.text);
                 graphPane.setExpression(res.expression);
+                graphPane.setRoots(res.roots);
             } catch (NumberFormatException ex) {
                 resultLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: red;");
                 resultLabel.setText("Error: Min and Max must be valid numbers.");
@@ -118,8 +128,8 @@ public class CalculatorApp extends Application {
             }
         });
 
-        FlowPane rangeRow = new FlowPane(8, 8, new Label("Min/a:"), minField, new Label("Max/b:"), maxField);
-        FlowPane ButtonsPane = new FlowPane(8, 8, simplifyBtn, solveBtn, deriveBtn, indefIntBtn, defIntBtn);
+        FlowPane rangeRow = new FlowPane(8, 8, minBox, maxBox);
+        FlowPane buttonsPane = new FlowPane(8, 8, simplifyBtn, solveBtn, deriveBtn, indefIntBtn, defIntBtn);
 
         VBox leftPanel = new VBox(12,
                 titleLabel,
@@ -127,7 +137,7 @@ public class CalculatorApp extends Application {
                 inputField,
                 degreeCheckBox,
                 rangeRow,
-                ButtonsPane,
+                buttonsPane,
                 new Label("Output:"),
                 resultLabel);
         leftPanel.setPadding(new Insets(16));

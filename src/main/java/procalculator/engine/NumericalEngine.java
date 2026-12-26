@@ -8,8 +8,10 @@ public class NumericalEngine {
     public static ArrayList<Double> findRoots(Expression f, double minRange, double maxRange) {
         Expression df = f.derive();
         ArrayList<Double> answers = new ArrayList<>();
-
-        for (double startX = minRange - 1; startX < maxRange + 1; startX += 0.5) {
+        int steps = 1000;
+        double step = (maxRange - minRange) / steps;
+        for (int s = 0; s <= steps; s++) {
+            double startX = minRange + s * step;
             double x = startX;
             for (int j = 0; j < 50; j++) {
                 double fx = f.evaluate(x);

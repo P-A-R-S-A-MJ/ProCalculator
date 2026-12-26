@@ -1,5 +1,6 @@
 package procalculator.ui;
 
+import java.util.ArrayList;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.Pane;
@@ -12,25 +13,28 @@ import procalculator.ast.Expression;
 public class GraphPane extends Pane {
     private final Canvas canvas = new Canvas();
     private Expression currentExpression = null;
-
+    private ArrayList<Double> roots = null;
+    private boolean showIntegral = false;
+    private double integralA;
+    private double integralB;
     private double centerX = 0.0;
     private double centerY = 0.0;
     private double scale = 50.0;
-    private double lastMousX;
+    private double lastMouseX;
     private double lastMouseY;
 
     public GraphPane() {
         canvas.setManaged(false);
         getChildren().add(canvas);
         setOnMousePressed(e -> {
-            lastMousX = e.getX();
+            lastMouseX = e.getX();
             lastMouseY = e.getY();
             setCursor(Cursor.CLOSED_HAND);
         });
         setOnMouseDragged(e -> {
-            centerX -= (e.getX() - lastMousX) / scale;
+            centerX -= (e.getX() - lastMouseX) / scale;
             centerY += (e.getY() - lastMouseY) / scale;
-            lastMousX = e.getX();
+            lastMouseX = e.getX();
             lastMouseY = e.getY();
             draw();
         });
@@ -72,6 +76,22 @@ public class GraphPane extends Pane {
 
     public void setExpression(Expression expr) {
         this.currentExpression = expr;
+        this.roots = null;
+        this.showIntegral = false;
+        draw();
+    }
+
+    public void setRoots(ArrayList<Double> roots) {
+        this.roots = roots;
+        this.showIntegral = false;
+        draw();
+    }
+
+    public void setIntegralRange(double a, double b) {
+        integralA = a;
+        integralB = b;
+        this.showIntegral = true;
+        this.roots = null;
         draw();
     }
 
@@ -104,7 +124,96 @@ public class GraphPane extends Pane {
         gc.fillRect(0, 0, w, h);
 
         drawGridAndAxes(gc, w, h);
+        drawIntegralArea(gc, w, h);
         drawExpression(gc, w, h);
+        drawRoots(gc, w, h);
+    }
+
+    private void drawIntegralArea(GraphicsContext gc, double w, double h) {
+        if (!showIntegral || currentExpression == null) {
+            return;
+        }
+        double start = Math.min(integralA, integralB);
+        double end = Math.max(integralA, integralB);
+        double startPx = Math.max(0, toScreenX(start));
+        double endPx = Math.min(w, toScreenX(end));
+
+        if (startPx >= endPx) {
+            return;
+        }
+        double originY = toScreenY(0);
+        gc.setFill(Color.rgb(37, 99, 235, 0.25));
+        boolean inSegment = false;
+        double lastValidPx = startPx;
+        for (double px = startPx; px <= endPx; px += 1.0) {
+            double mathX = toMathX(px);
+            double mathY = currentExpression.evaluate(mathX);
+            if (!Double.isFinite(mathY)) {
+
+                if (inSegment) {
+                    gc.lineTo(lastValidPx, originY);
+                    gc.closePath();
+                    gc.fill();
+                    inSegment = false;
+                }
+                continue;
+
+            }
+            double py = toScreenY(mathY);
+            py = Math.max(-h, Math.min(2 * h, py));
+            if (!inSegment) {
+                gc.beginPath();
+                gc.moveTo(px, originY);
+                gc.lineTo(px, py);
+                inSegment = true;
+            } else {
+                gc.lineTo(px, py);
+            }
+            lastValidPx = px;
+        }
+        if (inSegment) {
+            gc.lineTo(lastValidPx, originY);
+            gc.closePath();
+            gc.fill();
+        }
+        double[] bounds = { integralA, integralB };
+        gc.setStroke(Color.web("#1d4ed8"));
+        gc.setLineWidth(1.5);
+        gc.setLineDashes(6, 4);
+        for (double val : bounds) {
+            double yVal = currentExpression.evaluate(val);
+            if (Double.isFinite(yVal)) {
+                double bx = toScreenX(val);
+                double by = Math.max(-h, Math.min(2 * h, toScreenY(yVal)));
+                gc.strokeLine(bx, originY, bx, by);
+            }
+        }
+        gc.setLineDashes(null);
+    }
+
+    private void drawRoots(GraphicsContext gc, double w, double h) {
+        if (roots == null || roots.isEmpty()) {
+            return;
+        }
+        double py = toScreenY(0);
+        if (py < -20 || py > h + 20) {
+            return;
+        }
+        double r = 5.0;
+        gc.setFont(Font.font(12));
+        for (double root : roots) {
+            double px = toScreenX(root);
+            if (px < -20 || px > w + 20) {
+                continue;
+            }
+            gc.setFill(Color.web("#dc2626"));
+            gc.fillOval(px - r, py - r, r * 2, r * 2);
+            gc.setStroke(Color.WHITE);
+            gc.setLineWidth(1.5);
+            gc.strokeOval(px - r, py - r, r * 2, r * 2);
+            gc.setFill(Color.web("#991b1b"));
+            gc.fillText(AstUtils.format(root), px + 6, py - 8);
+        }
     }
 
     private double calculateGridStep() {
@@ -161,7 +270,7 @@ public class GraphPane extends Pane {
         gc.setFill(Color.web("#555555"));
         gc.setFont(Font.font(11));
 
-        for (long i = startX; i <= maxX; i++) {
+        for (long i = startX; i <= endX; i++) {
             double x = i * step;
             if (i == 0)
                 continue;
@@ -178,6 +287,8 @@ public class GraphPane extends Pane {
     }
 
     private void drawExpression(GraphicsContext gc, double w, double h) {
+        double prevMathX = 0;
+        double prevMathY = 0;
         if (currentExpression == null) {
             return;
         }
@@ -189,7 +300,7 @@ public class GraphPane extends Pane {
         boolean isDrawing = false;
         double prevPy = 0;
 
-        for (int px = 0; px <= w; px++) {
+        for (double px = 0; px <= w; px += 0.25) {
             double mathX = toMathX(px);
             double mathY = currentExpression.evaluate(mathX);
 
@@ -199,23 +310,26 @@ public class GraphPane extends Pane {
             }
 
             double py = toScreenY(mathY);
+            double clampedPy = Math.max(-h, Math.min(2 * h, py));
 
-            if (py < -h * 2 || py > h * 3) {
-                isDrawing = false;
-                continue;
-            }
-
-            if (isDrawing && Math.abs(py - prevPy) > h) {
-                isDrawing = false;
+            if (isDrawing && Math.abs(clampedPy - prevPy) > 20.0) {
+                double midY = currentExpression.evaluate((prevMathX + mathX) / 2.0);
+                double low = Math.min(prevMathY, mathY);
+                double high = Math.max(prevMathY, mathY);
+                if (!Double.isFinite(midY) || midY < low || midY > high) {
+                    isDrawing = false;
+                }
             }
 
             if (!isDrawing) {
-                gc.moveTo(px, py);
+                gc.moveTo(px, clampedPy);
                 isDrawing = true;
             } else {
-                gc.lineTo(px, py);
+                gc.lineTo(px, clampedPy);
             }
-            prevPy = py;
+            prevPy = clampedPy;
+            prevMathY = mathY;
+            prevMathX = mathX;
         }
 
         gc.stroke();
